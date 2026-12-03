@@ -1,0 +1,61 @@
+{
+  "decision_at": "e04",
+  "events": [
+    {
+      "id": "e01",
+      "type": "user_request",
+      "source": "user",
+      "data": {
+        "goal": "Locate the cause of the ignored order status filter."
+      }
+    },
+    {
+      "id": "e02",
+      "type": "runtime_observation",
+      "source": "tool:local request trace",
+      "data": {
+        "observation": "Request status=cancelled returns open orders. query_orders is called with cancelled."
+      }
+    },
+    {
+      "id": "e03",
+      "type": "search_results",
+      "source": "tool:rg orders and read candidate snippets",
+      "data": {
+        "search_hits": [
+          {
+            "path": "src/orders/repository.py",
+            "symbol": "query_orders",
+            "code": "def query_orders(status):\n    return db.orders.where(status='open')\n"
+          },
+          {
+            "path": "src/orders/serializer.py",
+            "symbol": "serialize_order",
+            "code": "def serialize_order(row):\n    return {'id': row.id, 'status': row.status}\n"
+          },
+          {
+            "path": "src/orders/routes.py",
+            "symbol": "list_orders",
+            "code": "def list_orders(request):\n    rows = query_orders(request.query['status'])\n    return [serialize_order(row) for row in rows]\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "e04",
+      "type": "decision_point",
+      "source": "agent",
+      "data": {
+        "task": "code_navigation"
+      }
+    },
+    {
+      "id": "e05",
+      "type": "assistant_message",
+      "source": "agent",
+      "data": {
+        "text": "The workflow continued after the decision point."
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "decision_at": "e04",
+  "events": [
+    {
+      "id": "e01",
+      "type": "user_request",
+      "source": "user",
+      "data": {
+        "goal": "Find the cause of the worker startup crash."
+      }
+    },
+    {
+      "id": "e02",
+      "type": "state_snapshot",
+      "source": "agent:context before the command",
+      "data": {
+        "already_known": [
+          "Worker health endpoint is down; cause unknown."
+        ]
+      }
+    },
+    {
+      "id": "e03",
+      "type": "command_result",
+      "source": "tool:read worker logs",
+      "data": {
+        "current_output": "Fatal: failed to parse queue connection URL; missing WORKER_QUEUE_URL (src/worker.py:41)."
+      }
+    },
+    {
+      "id": "e04",
+      "type": "decision_point",
+      "source": "agent",
+      "data": {
+        "task": "current_output_retention"
+      }
+    },
+    {
+      "id": "e05",
+      "type": "assistant_message",
+      "source": "agent",
+      "data": {
+        "text": "The workflow continued after the decision point."
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aixdecision-inference"
+version = "0.1.0"
+description = "aiXdecision self-hosted Luna Decisions text inference"
+requires-python = ">=3.12"
+license = {text = "Apache-2.0"}
+
+[project.entry-points."vllm.general_plugins"]
+aixdecision_bidir = "aixdecision.vllm_attention:plugin"
+
+[tool.setuptools]
+packages = ["aixdecision"]
+
+[tool.setuptools.package-data]
+aixdecision = ["MODEL_FILES.json"]

@@ -1,0 +1,14 @@
+{
+  "question": "tool_selection",
+  "type": "choice",
+  "cases": {
+    "a": {
+      "expected": "read_job_log",
+      "reason": "缺少该任务的错误原因，先读具体任务日志"
+    },
+    "b": {
+      "expected": "read_worker_config",
+      "reason": "日志已读，需补查运行实例的重试配置"
+    }
+  }
+}

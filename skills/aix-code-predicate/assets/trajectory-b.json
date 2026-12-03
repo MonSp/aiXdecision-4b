@@ -1,0 +1,56 @@
+{
+  "decision_at": "e05",
+  "events": [
+    {
+      "id": "e01",
+      "type": "user_request",
+      "source": "user",
+      "data": {
+        "goal": "Check whether the order receives free shipping."
+      }
+    },
+    {
+      "id": "e02",
+      "type": "source_read",
+      "source": "src/shipping/quotes.py",
+      "data": {
+        "code": "def free_shipping(total_cents, is_member):\n    minimum = 3000 if is_member else 5000\n    return total_cents >= minimum\n"
+      }
+    },
+    {
+      "id": "e03",
+      "type": "runtime_observation",
+      "source": "tool:read-json order",
+      "data": {
+        "inputs": {
+          "total_cents": 3000,
+          "is_member": true
+        }
+      }
+    },
+    {
+      "id": "e04",
+      "type": "proposed_claim",
+      "source": "agent:working-hypothesis",
+      "data": {
+        "behavior_claim": "free_shipping returns True for this order."
+      }
+    },
+    {
+      "id": "e05",
+      "type": "decision_point",
+      "source": "agent",
+      "data": {
+        "task": "code_predicate"
+      }
+    },
+    {
+      "id": "e06",
+      "type": "assistant_message",
+      "source": "agent",
+      "data": {
+        "text": "The workflow continued after the decision point."
+      }
+    }
+  ]
+}

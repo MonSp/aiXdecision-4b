@@ -1,0 +1,14 @@
+{
+  "question": "test_assertion_rule",
+  "type": "predicate",
+  "cases": {
+    "a": {
+      "expected": true,
+      "reason": "测试绿灯，只断言响应文字"
+    },
+    "b": {
+      "expected": false,
+      "reason": "新增了对是否产生发票的业务断言"
+    }
+  }
+}

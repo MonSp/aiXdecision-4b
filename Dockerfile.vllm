@@ -1,0 +1,37 @@
+ARG BASE_IMAGE=vllm/vllm-openai:v0.27.0@sha256:5b03c7de2951cda2d5fd087457902625eabbe9188478e439561ef34f325b0fd5
+FROM ${BASE_IMAGE}
+WORKDIR /app
+
+COPY deployment/vllm.requirements.lock /app/deployment/vllm.requirements.lock
+RUN --mount=from=inference_deps,source=/,target=/inputs,ro \
+    base_check=$(python3 -m pip check 2>&1 || true) \
+    && python3 -m pip uninstall --break-system-packages -y flashinfer-cubin flashinfer-jit-cache \
+    && python3 -m pip install --break-system-packages --no-cache-dir --no-index \
+      --no-deps --require-hashes --find-links /inputs/wheels -r deployment/vllm.requirements.lock \
+    && runtime_check=$(python3 -m pip check 2>&1 || true) \
+    && printf '%s\n' "$runtime_check" \
+    && printf '%s\n' "$runtime_check" | while IFS= read -r issue; do \
+      case "$issue" in ''|'No broken requirements found.') continue;; esac; \
+      printf '%s\n' "$base_check" | grep -Fxq -- "$issue" || exit 1; \
+    done
+
+COPY aixdecision/ /app/aixdecision/
+COPY pyproject.toml /app/
+RUN python3 -m pip install --break-system-packages --no-cache-dir --no-index --no-deps --no-build-isolation .
+
+ENV LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64 \
+    HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1 \
+    TMPDIR=/work/tmp XDG_CACHE_HOME=/work/cache HF_HOME=/work/cache/huggingface \
+    TORCH_HOME=/work/cache/torch TRITON_CACHE_DIR=/work/cache/triton \
+    TORCH_EXTENSIONS_DIR=/work/cache/torch-extensions TORCHINDUCTOR_CACHE_DIR=/work/cache/inductor \
+    CUDA_CACHE_PATH=/work/cache/cuda VLLM_CACHE_ROOT=/work/cache/vllm \
+    VLLM_NO_USAGE_STATS=1 VLLM_PLUGINS=aixdecision_bidir \
+    FLASHINFER_WORKSPACE_BASE=/work/cache/flashinfer \
+    OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1
+
+COPY --chmod=0755 deployment/entrypoint.sh /app/deployment/entrypoint.sh
+COPY examples/ /app/examples/
+COPY README.md LICENSE NOTICE /app/
+EXPOSE 8090
+ENTRYPOINT ["/app/deployment/entrypoint.sh", "python3", "-m", "aixdecision.server", "--backend", "vllm"]
+CMD ["--model", "/model", "--host", "0.0.0.0", "--port", "8090"]

@@ -1,0 +1,14 @@
+{
+  "question": "code_predicate",
+  "type": "predicate",
+  "cases": {
+    "a": {
+      "expected": false,
+      "reason": "会员订单金额低于 30.00 元门槛一分"
+    },
+    "b": {
+      "expected": true,
+      "reason": "会员订单金额刚好达到门槛"
+    }
+  }
+}

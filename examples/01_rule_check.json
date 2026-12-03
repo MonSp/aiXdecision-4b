@@ -1,0 +1,18 @@
+{
+  "model": "aiXdecision-261115",
+  "input": [{
+    "role": "user",
+    "content": [{
+      "type": "input_json",
+      "data": {
+        "project_rule": "异常必须记录或重新抛出。",
+        "changed_code": "try { await loadConfig(); } catch (error) {}"
+      }
+    }]
+  }],
+  "questions": [{
+    "type": "predicate",
+    "name": "has_new_violation",
+    "instructions": "本次修改是否新增了违反给定错误处理规则的情况？"
+  }]
+}

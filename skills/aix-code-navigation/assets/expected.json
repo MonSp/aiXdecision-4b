@@ -1,0 +1,14 @@
+{
+  "question": "code_navigation",
+  "type": "choice",
+  "cases": {
+    "a": {
+      "expected": "src/orders/repository.py",
+      "reason": "筛选条件传到了查询层，但查询写死了 open"
+    },
+    "b": {
+      "expected": "src/orders/serializer.py",
+      "reason": "查询结果已有取消原因，响应序列化漏了字段"
+    }
+  }
+}

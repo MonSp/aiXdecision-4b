@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# OS & editor
+.DS_Store
+._*
+
+# Local runtime & model artifacts
+*.safetensors
+*.tar
+*.tar.gz
+logs/
+cache/
+tmp/
+inference-deps/
+vllm-deps/

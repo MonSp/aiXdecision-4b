@@ -1,0 +1,24 @@
+{
+  "model": "aiXdecision-261115",
+  "input": [{
+    "role": "user",
+    "content": [{
+      "type": "input_json",
+      "data": {
+        "goal": "找到这次异常发生的文件与行号。",
+        "tool_output": "Traceback: File service/db.py, line 42, in open_connection; TimeoutError: connection pool exhausted"
+      }
+    }]
+  }],
+  "questions": [{
+    "type": "score",
+    "name": "output_value",
+    "instructions": "当前工具输出对回答目标问题有多大价值？",
+    "levels": [
+      {"label": "与问题无关"},
+      {"label": "同一主题但无助于回答"},
+      {"label": "提供部分有用线索"},
+      {"label": "直接提供问题所需事实"}
+    ]
+  }]
+}

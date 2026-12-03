@@ -1,0 +1,62 @@
+{
+  "decision_at": "e04",
+  "events": [
+    {
+      "id": "e01",
+      "type": "user_request",
+      "source": "user",
+      "data": {
+        "goal": "Identify the cause of the worker job reaching the dead-letter queue."
+      }
+    },
+    {
+      "id": "e02",
+      "type": "state_snapshot",
+      "source": "agent:diagnostic evidence checklist",
+      "data": {
+        "current_state": {
+          "job": "job-71",
+          "known": "The job log has been read and reports retry_limit_exceeded.",
+          "missing": "The live retry limit configured on the worker has not been checked."
+        }
+      }
+    },
+    {
+      "id": "e03",
+      "type": "tool_inventory",
+      "source": "host:read-only tools",
+      "data": {
+        "available_tools": [
+          {
+            "id": "read_job_log",
+            "description": "Fetch the failed job's error logs by job ID."
+          },
+          {
+            "id": "read_worker_config",
+            "description": "Read the worker's live retry settings when the logs already indicate a retry-limit issue."
+          },
+          {
+            "id": "read_queue_depth",
+            "description": "Read aggregate queue size without any per-job error or configuration."
+          }
+        ]
+      }
+    },
+    {
+      "id": "e04",
+      "type": "decision_point",
+      "source": "agent",
+      "data": {
+        "task": "tool_selection"
+      }
+    },
+    {
+      "id": "e05",
+      "type": "assistant_message",
+      "source": "agent",
+      "data": {
+        "text": "The workflow continued after the decision point."
+      }
+    }
+  ]
+}

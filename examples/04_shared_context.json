@@ -1,0 +1,31 @@
+{
+  "model": "aiXdecision-261115",
+  "input": [{
+    "role": "user",
+    "content": [{
+      "type": "input_json",
+      "data": {
+        "goal": "交付登录修复。",
+        "acceptance": ["单元测试通过", "集成测试通过"],
+        "observations": ["已修改登录代码", "单元测试通过", "尚未运行集成测试"]
+      }
+    }]
+  }],
+  "questions": [
+    {
+      "type": "predicate",
+      "name": "verified_complete",
+      "instructions": "现有观察是否已满足全部验收条件？"
+    },
+    {
+      "type": "choice",
+      "name": "next_action",
+      "instructions": "选择下一步行动。",
+      "choices": [
+        {"value": "run_integration", "description": "运行尚缺少的集成测试。"},
+        {"value": "declare_complete", "description": "立即声明全部验收完成。"},
+        {"value": "edit_colors", "description": "修改界面颜色。"}
+      ]
+    }
+  ]
+}

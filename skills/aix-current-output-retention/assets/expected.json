@@ -1,0 +1,14 @@
+{
+  "question": "current_output_retention",
+  "type": "score",
+  "cases": {
+    "a": {
+      "expected": 0,
+      "reason": "输出只涉及仪表盘配色和静态资源大小"
+    },
+    "b": {
+      "expected": 3,
+      "reason": "输出直接给出启动失败原因和位置"
+    }
+  }
+}

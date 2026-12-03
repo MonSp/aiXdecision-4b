@@ -1,0 +1,24 @@
+aiXdecision
+Copyright 2026 aiXcoder
+
+This repository includes inference components adapted under the Apache License,
+Version 2.0 from StartLux-Decision:
+
+    StartLux-Decision
+    Copyright 2026 StartLux Labs
+    Upstream source: https://github.com/StartLuxLabs/StartLux-Decision/tree/5eb65a3a4571ee7f666a30ff4a94ec4a9ec30caa
+
+Adapted files and modifications:
+- aixdecision/decision.py: adapted prompt rendering and calibrated probability
+  readout to serve the Luna Decisions HTTP request and response schema.
+- aixdecision/torch_attention.py: adapted bidirectional prompt attention for
+  PyTorch text-decoder inference in aiXdecision.
+- aixdecision/vllm_attention.py: adapted whole-prompt bidirectional attention
+  plugin for the embedded vLLM 0.31 V1 runner.
+
+Upstream model architecture and tokenizer conventions in Qwen3.5 are originally
+licensed under the Apache License, Version 2.0:
+
+    Copyright 2026 Alibaba Cloud
+
+See LICENSE for the full text of the Apache License, Version 2.0.

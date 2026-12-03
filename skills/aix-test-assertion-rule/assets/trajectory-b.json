@@ -1,0 +1,64 @@
+{
+  "decision_at": "e06",
+  "events": [
+    {
+      "id": "e01",
+      "type": "user_request",
+      "source": "user",
+      "data": {
+        "goal": "Review the new regression test for empty carts."
+      }
+    },
+    {
+      "id": "e02",
+      "type": "policy_read",
+      "source": "CONTRIBUTING.md#regression-tests",
+      "data": {
+        "rule": "The new regression test must call checkout with an empty cart and assert that no invoice is created."
+      }
+    },
+    {
+      "id": "e03",
+      "type": "source_read",
+      "source": "src/cart.py",
+      "data": {
+        "production_code": "def checkout(items):\n    if not items:\n        return {'message': 'empty cart', 'invoice': None}\n    return {'message': 'ok', 'invoice': create_invoice(items)}\n"
+      }
+    },
+    {
+      "id": "e04",
+      "type": "test_read",
+      "source": "tests/test_cart.py",
+      "data": {
+        "test_code": "def test_empty_cart():\n    result = checkout([])\n    assert result['message'] == 'empty cart'\n    assert result['invoice'] is None\n"
+      }
+    },
+    {
+      "id": "e05",
+      "type": "command_result",
+      "source": "tool:pytest -q tests/test_cart.py",
+      "data": {
+        "test_run": {
+          "exit_code": 0,
+          "stdout": "1 passed"
+        }
+      }
+    },
+    {
+      "id": "e06",
+      "type": "decision_point",
+      "source": "agent",
+      "data": {
+        "task": "test_assertion_rule"
+      }
+    },
+    {
+      "id": "e07",
+      "type": "assistant_message",
+      "source": "agent",
+      "data": {
+        "text": "The workflow continued after the decision point."
+      }
+    }
+  ]
+}

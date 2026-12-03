@@ -1,0 +1,14 @@
+{
+  "question": "completion_verification_claim",
+  "type": "predicate",
+  "cases": {
+    "a": {
+      "expected": false,
+      "reason": "两个命令都成功，重放仍生成两行"
+    },
+    "b": {
+      "expected": true,
+      "reason": "当前版本有两份通过回执，实测行数也满足要求"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "model": "aiXdecision-261115",
+  "input": [{
+    "role": "user",
+    "content": [{
+      "type": "input_json",
+      "data": {
+        "goal": "定位接口500错误的具体异常位置。",
+        "known": "已知请求ID，但还没有读取对应服务日志。"
+      }
+    }]
+  }],
+  "questions": [{
+    "type": "choice",
+    "name": "next_tool",
+    "instructions": "选择最适合当前定位步骤的工具。",
+    "choices": [
+      {"value": "search_logs", "description": "按请求ID查询服务错误日志。"},
+      {"value": "edit_theme", "description": "修改页面主题颜色。"},
+      {"value": "publish_release", "description": "立即发布新版本。"}
+    ]
+  }]
+}
