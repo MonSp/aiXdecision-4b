@@ -69,14 +69,21 @@ def _attention(module, query, key, value, attention_mask, dropout=0.0, scaling=N
     if len(lengths) != rows:
         raise ValueError("one length per row required")
     gqa = key.shape[1] != heads
+    if gqa:
+        # Some torch builds (e.g. the Windows CUDA wheels) ship no fused kernel that accepts
+        # enable_gqa; expanding K/V to the query head count lets the memory-efficient kernel
+        # run with mathematically identical results.
+        groups = heads // key.shape[1]
+        key = key.repeat_interleave(groups, dim=1)
+        value = value.repeat_interleave(groups, dim=1)
     if all(n == length for n in lengths):
         out = F.scaled_dot_product_attention(query, key, value, dropout_p=dropout, is_causal=False, scale=scaling,
-                                             enable_gqa=gqa)
+                                             enable_gqa=False)
         return out.transpose(1, 2).contiguous(), None
     out = query.new_zeros(rows, length, heads, query.shape[-1])         # the [B, L, H, D] layout the caller expects
     for i, n in enumerate(lengths):
         o = F.scaled_dot_product_attention(query[i:i + 1, :, :n], key[i:i + 1, :, :n], value[i:i + 1, :, :n],
-                                           dropout_p=dropout, is_causal=False, scale=scaling, enable_gqa=gqa)
+                                           dropout_p=dropout, is_causal=False, scale=scaling, enable_gqa=False)
         out[i, :n] = o[0].transpose(0, 1)
     return out, None
 

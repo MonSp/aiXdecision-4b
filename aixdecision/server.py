@@ -3,8 +3,10 @@
 
 import argparse
 import hmac
+import json
 import logging
 import os
+import time
 import traceback
 from pathlib import Path
 
@@ -73,6 +75,12 @@ def create_app(profile, tokenizer, backend, max_model_len: int, api_key: str | N
             return _error(404, "The requested model is not served here.", "model_not_found", "model")
         try:
             result = await request.app[SERVICE].decide(body)
+            usage_log = os.environ.get("AIXDECISION_USAGE_LOG")
+            if usage_log:
+                with open(usage_log, "a", encoding="utf-8") as handle:
+                    handle.write(json.dumps({"ts": time.time_ns(), "model": body.model,
+                                             "questions": [q.name for q in body.questions],
+                                             "usage": result["usage"]}) + "\n")
             return web.json_response(result)
         except ContextLengthError as exc:
             return _error(400, str(exc), "context_length_exceeded", "input")
