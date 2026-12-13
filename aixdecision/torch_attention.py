@@ -177,7 +177,7 @@ def enable(body: Any, tokens: int = 24) -> dict:
     info = check_body(body)
     from transformers import AttentionInterface
     AttentionInterface.register(IMPL, _attention)
-    dev = body.embed_tokens.weight.device
+    dev = next(body.parameters()).device      # the embedding may live in host memory
     g = torch.Generator(device="cpu").manual_seed(1234)
     ids = torch.randint(0, min(1000, body.config.vocab_size), (2, tokens), generator=g).to(dev)
     am = torch.ones_like(ids)

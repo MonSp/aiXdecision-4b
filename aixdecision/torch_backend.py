@@ -5,7 +5,30 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+import torch
+
 from .model import Profile
+
+
+class _HostEmbedding(torch.nn.Module):
+    """Embedding lookup backed by host memory.
+
+    The tied embedding/head matrix is gathered (a few rows per readout), never matmul'd,
+    so it can live in host RAM: forward gathers on the CPU and copies only the gathered
+    rows to the GPU. Values are bit-identical to the GPU lookup; the transfer cost is
+    negligible next to a prefill. This frees the matrix's VRAM for long contexts.
+    """
+
+    def __init__(self, weight, padding_idx=None):
+        super().__init__()
+        self.weight = weight
+        self.padding_idx = padding_idx
+
+    def forward(self, input_ids):
+        import torch.nn.functional as functional
+
+        rows = functional.embedding(input_ids.to("cpu"), self.weight, padding_idx=self.padding_idx)
+        return rows.to(input_ids.device, non_blocking=True)
 
 
 @dataclass
@@ -27,9 +50,10 @@ class TorchBackend:
     # longer job may exceed the budget and runs alone.
     max_batch_positions = 24000
 
-    def __init__(self, profile: Profile, memory_fraction: float, max_model_len: int):
+    def __init__(self, profile: Profile, memory_fraction: float, max_model_len: int, quant: str = "bf16"):
         self.profile = profile
         self.memory_fraction = memory_fraction
+        self.quant = quant
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="decision-torch")
         self._jobs: list[_Job] = []
         self._job_event = asyncio.Event()
@@ -81,6 +105,9 @@ class TorchBackend:
         del state_dict
         import gc
         gc.collect()
+        quantized_linears = 0
+        if self.quant == "nf4":
+            quantized_linears = self._quantize_int4(model)
         try:
             model = model.to(self.device)
         except torch.OutOfMemoryError as exc:
@@ -89,10 +116,56 @@ class TorchBackend:
                 "or lower --max-model-len and retry"
             ) from exc
         self.decoder = model.model.language_model
-        self.head = model.get_output_embeddings().weight
+        head = model.get_output_embeddings()
+        host_weight = head.weight.detach().to("cpu").pin_memory()
+        head.weight = torch.nn.Parameter(host_weight, requires_grad=False)
+        self.decoder.embed_tokens = _HostEmbedding(host_weight)
+        self.head = host_weight
         self.text_forward = text_forward
         report = enable(self.decoder)
-        return {"torch_version": torch.__version__, "attention": report, "gpu": torch.cuda.get_device_name(0)}
+        # Drop the full model (vision tower included; only the decoder and host-side
+        # head survive) and return every free block to the driver: the offloaded
+        # embedding and the dropped modules otherwise idle in the caching allocator,
+        # which keeps driver-level "used" memory high while being reusable but invisible.
+        del model
+        gc.collect()
+        torch.cuda.empty_cache()
+        return {"torch_version": torch.__version__, "attention": report, "gpu": torch.cuda.get_device_name(0),
+                "quant": self.quant, "quantized_linears": quantized_linears}
+
+    def _quantize_int4(self, model) -> int:
+        """Replace transformer nn.Linear layers with bitsandbytes NF4 modules.
+
+        Weights become 4-bit with double-quantized 64-row groups and dequantize per
+        matmul, so only the quantized copy lives on the GPU. Embeddings, norms and the
+        tied output head stay bf16: the readout logits come from the embedding matrix
+        and keep full precision. Layers whose input size is not a multiple of the
+        64-row group size stay bf16 as well.
+        """
+        import bitsandbytes as bnb
+        import torch
+
+        embed_weight = model.get_output_embeddings().weight
+        replaced = 0
+        for parent in list(model.modules()):
+            for name, child in list(parent.named_children()):
+                if not isinstance(child, torch.nn.Linear):
+                    continue
+                if child.in_features % 64 or child.weight.data_ptr() == embed_weight.data_ptr():
+                    continue
+                quant = bnb.nn.Linear4bit(
+                    child.in_features, child.out_features, bias=child.bias is not None,
+                    compute_dtype=torch.bfloat16, compress_statistics=True, quant_type="nf4",
+                )
+                quant.weight = bnb.nn.Params4bit(
+                    child.weight.detach().clone(), requires_grad=False,
+                    quant_type="nf4", compress_statistics=True, quant_storage=torch.uint8,
+                )
+                if child.bias is not None:
+                    quant.bias = torch.nn.Parameter(child.bias.detach().clone())
+                setattr(parent, name, quant)
+                replaced += 1
+        return replaced
 
     async def score_candidates(self, token_ids: list[int], candidate_ids: tuple[int, ...]) -> list[float]:
         future = asyncio.get_running_loop().create_future()
@@ -167,11 +240,24 @@ class TorchBackend:
             for row, job in enumerate(jobs):
                 ids[row, : lengths[row]] = torch.tensor(job.token_ids, device=self.device)
                 valid[row, : lengths[row]] = True
-            hidden = self.text_forward(self.decoder, ids, valid=valid)
+            try:
+                hidden = self.text_forward(self.decoder, ids, valid=valid)
+            except torch.OutOfMemoryError:
+                # An oversized row can leave the caching allocator too fragmented for
+                # smaller rows that would otherwise fit; release cached blocks and retry
+                # once so one over-limit request cannot degrade later requests.
+                del ids, valid
+                torch.cuda.empty_cache()
+                ids = torch.zeros(len(jobs), width, dtype=torch.long, device=self.device)
+                valid = torch.zeros(len(jobs), width, dtype=torch.bool, device=self.device)
+                for row, job in enumerate(jobs):
+                    ids[row, : lengths[row]] = torch.tensor(job.token_ids, device=self.device)
+                    valid[row, : lengths[row]] = True
+                hidden = self.text_forward(self.decoder, ids, valid=valid)
             scores = []
             for row, job in enumerate(jobs):
                 readout = hidden[row, lengths[row] - 1]
-                rows = self.head.index_select(0, torch.tensor(job.candidate_ids, device=self.device))
+                rows = self.head.index_select(0, torch.tensor(job.candidate_ids)).to(self.device)
                 scores.append((readout.float() @ rows.float().T).tolist())
             return scores
 

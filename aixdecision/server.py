@@ -106,7 +106,12 @@ def main() -> None:
     parser.add_argument("--memory-fraction", type=float)
     parser.add_argument("--verify-weights", action="store_true")
     parser.add_argument("--require-api-key", action="store_true")
+    parser.add_argument("--quant", choices=("bf16", "nf4"), default="bf16",
+                        help="weight format for the PyTorch backend: bf16 or NF4 4-bit")
     args = parser.parse_args()
+
+    if args.quant != "bf16" and args.backend != "pytorch":
+        parser.error("--quant nf4 requires --backend pytorch")
 
     api_key = os.environ.get("AIXDECISION_API_KEY")
     if api_key is not None and not api_key.strip():
@@ -128,7 +133,10 @@ def main() -> None:
     from transformers import AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(profile.path, local_files_only=True)
-    backend = Backend(profile, fraction, args.max_model_len)
+    if args.backend == "pytorch":
+        backend = Backend(profile, fraction, args.max_model_len, quant=args.quant)
+    else:
+        backend = Backend(profile, fraction, args.max_model_len)
     app = create_app(profile, tokenizer, backend, args.max_model_len, api_key)
     logging.basicConfig(level=logging.INFO)
     web.run_app(app, host=args.host, port=args.port, access_log=None)
