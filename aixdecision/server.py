@@ -74,11 +74,15 @@ def create_app(profile, tokenizer, backend, max_model_len: int, api_key: str | N
         if body.model != profile.name:
             return _error(404, "The requested model is not served here.", "model_not_found", "model")
         try:
+            started = time.perf_counter()
             result = await request.app[SERVICE].decide(body)
+            latency_ms = round((time.perf_counter() - started) * 1000, 1)
             usage_log = os.environ.get("AIXDECISION_USAGE_LOG")
             if usage_log:
                 with open(usage_log, "a", encoding="utf-8") as handle:
                     handle.write(json.dumps({"ts": time.time_ns(), "model": body.model,
+                                             "remote": request.remote,
+                                             "latency_ms": latency_ms,
                                              "questions": [q.name for q in body.questions],
                                              "usage": result["usage"]}) + "\n")
             return web.json_response(result)
