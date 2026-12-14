@@ -21,3 +21,6 @@ cache/
 tmp/
 inference-deps/
 vllm-deps/
+
+# Local project wiring (aixdecision bindings)
+.claude/
